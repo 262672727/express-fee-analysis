@@ -1,7 +1,7 @@
 {
   "rawCount": 6293,
   "cleanedCount": 5853,
-  "analysisCount": 5820,
+  "analysisCount": 5853,
   "outlierCount": 33,
   "source": "01-cleaning/results/cleaned.csv",
   "counts": {

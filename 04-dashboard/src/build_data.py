@@ -85,8 +85,9 @@ else:
 d = d[d["amount"].notna()]
 n_outlier = int((d["is_outlier"] == 1).sum())
 
-# 分析样本：剔除上游标记的异常记录
-a = d[d["is_outlier"] == 0].copy()
+# 分析样本：按组长定稿口径，A 清洗后的 5853 条 keep 全部纳入统计；
+# 上游标记的 33 条 350 元高额记录保留在样本中并在明细里单独标记，不从主看板剔除。
+a = d.copy()
 a["month"] = a["date"].str[:7]
 
 amount = a["amount"]
@@ -181,8 +182,8 @@ json.dump(clean_meta, open(os.path.join(OUT, "clean_meta.json"), "w", encoding="
 
 conclusion = {
     "limitation": ("数据为课程发放的模拟数据，覆盖 %s 至 %s 共 %d 个月；样本仅代表单一学生群体的寄收行为，"
-                   "不能外推到全社会快递消费。看板剔除了上游标记的 %d 条异常记录（金额均为 350 元），"
-                   "若保留会使平均值被明显拉高。所有结论均为样本内的描述性统计与相关现象，不构成因果推断。") % (
+                   "不能外推到全社会快递消费。上游 A 标记的 %d 条 350 元高额记录已保留在统计中并在明细里单独标注，"
+                   "未从主看板剔除。所有结论均为样本内的描述性统计与相关现象，不构成因果推断。") % (
                       a["date"].min(), a["date"].max(), a["month"].nunique(), n_outlier),
     "items": [
         {"title": "公司差异", "text": "记录数最多的是 %s（%d 条，占 %.1f%%）；费用中位数最高的是 %s（%.2f 元），最低的是 %s（%.2f 元），差距仅 %.2f 元。" % (
@@ -199,8 +200,8 @@ months = sorted(a["month"].unique().tolist())
 ci = {c: i for i, c in enumerate(companies)}
 ti = {t: i for i, t in enumerate(types)}
 mi = {m: i for i, m in enumerate(months)}
-records = [[mi[m], ci[c], ti[t], round(float(x), 2)]
-           for m, c, t, x in zip(a["month"], a["company"], a["type"], a["amount"])]
+records = [[mi[m], ci[c], ti[t], round(float(x), 2), int(o)]
+           for m, c, t, x, o in zip(a["month"], a["company"], a["type"], a["amount"], a["is_outlier"])]
 
 payload = {
     "meta": {"rawCount": n_raw, "cleanedCount": n_clean, "analysisCount": int(len(a)),

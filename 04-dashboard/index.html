@@ -210,7 +210,7 @@
         <tfoot></tfoot>
       </table>
     </div>
-    <p class="note">占比分母为当前筛选后的有效记录数；平均值与中位数均基于清洗后 amount 字段，剔除 ≤0 与 &gt;150 元的异常取值。</p>
+    <p class="note">占比分母为当前筛选后的有效记录数；平均值与中位数均基于清洗后 amount 字段，33 条 350 元高额记录保留在统计中并在明细中标注。</p>
   </section>
 
   <!-- 结论 -->
@@ -287,7 +287,7 @@
       ["数据范围", D.meta.dateRange[0]+" 至 "+D.meta.dateRange[1]],
       ["原始记录数", thousand(D.meta.rawCount)+" 条"],
       ["A 清洗后", thousand(D.meta.cleanedCount)+" 条"],
-      ["剔除异常", thousand(D.meta.outlierCount)+" 条"],
+      ["高额记录", thousand(D.meta.outlierCount)+" 条（已标记）"],
       ["分析样本", thousand(D.meta.analysisCount)+" 条"],
       ["覆盖维度", companies.length+" 家公司 · "+months.length+" 个月 · "+types.length+" 种类型"]
     ];
@@ -313,10 +313,11 @@
     var byComp={}, byMon={}, byType={}, cross={}, amts=[];
     var total=0;
     for(var i=0;i<rows.length;i++){
-      var r=rows[i], m=months[r[0]], c=companies[r[1]], t=types[r[2]], a=r[3];
+      var r=rows[i], m=months[r[0]], c=companies[r[1]], t=types[r[2]], a=r[3], hi=r[4]||0;
       amts.push(a); total+=a;
-      if(!byComp[c]) byComp[c]={n:0,s:0,v:[]};
+      if(!byComp[c]) byComp[c]={n:0,s:0,v:[],high:0};
       byComp[c].n++; byComp[c].s+=a; byComp[c].v.push(a);
+      if(hi) byComp[c].high++;
       if(!byMon[m]) byMon[m]={n:0,s:0,v:[]};
       byMon[m].n++; byMon[m].s+=a; byMon[m].v.push(a);
       if(!byType[t]) byType[t]={n:0,s:0,v:[]};
@@ -491,7 +492,8 @@
     var sorted=compNames.slice().sort(function(x,y){return agg.byComp[y].n-agg.byComp[x].n;});
     tb.innerHTML=sorted.map(function(c){
       var o=agg.byComp[c];
-      return "<tr><td>"+c+"</td><td class='num'>"+thousand(o.n)+"</td><td class='num'>"+fmt(o.n/agg.rows*100,2)+
+      var highTag=o.high? "<small style='color:#c2410c'>（含高额 "+o.high+" 条）</small>" : "";
+      return "<tr><td>"+c+highTag+"</td><td class='num'>"+thousand(o.n)+"</td><td class='num'>"+fmt(o.n/agg.rows*100,2)+
         "</td><td class='num'>"+fmt(o.s,1)+"</td><td class='num'>"+fmt(mean(o.v),2)+
         "</td><td class='num'>"+fmt(median(o.v),2)+"</td><td class='num'>"+fmt(Math.max.apply(null,o.v),1)+
         "</td><td class='num'>"+fmt(Math.min.apply(null,o.v),1)+"</td></tr>";
@@ -582,7 +584,7 @@
     document.getElementById("limit").innerHTML=
       "<strong>数据局限：</strong>"+D.conclusion.limitation+
       " 本页数据链路为：原始 "+thousand(D.meta.rawCount)+" 条 → A 清洗后 "+thousand(D.meta.cleanedCount)+
-      " 条 → 剔除 "+D.meta.outlierCount+" 条异常 → 分析样本 "+thousand(D.meta.analysisCount)+
+      " 条 keep（含并标记 "+D.meta.outlierCount+" 条 350 元高额记录）→ 分析样本 "+thousand(D.meta.analysisCount)+
       " 条，逐级口径均可在 data/clean_meta.json 与 01-cleaning/results/log.json 中核对。上述结论均为样本内的描述性统计与相关现象，<strong>不能作为因果关系解释</strong>。";
   }
 
@@ -590,12 +592,12 @@
   (function(){
     var defs=[
       ["记录粒度", "一行代表一位学生的一次快递费用记录，字段为 id（编号）、date（寄收日期）、company（快递公司）、amount（费用/元）、type（寄件/收件）、remark（备注）。"],
-      ["数据范围", D.meta.dateRange[0]+" 至 "+D.meta.dateRange[1]+"，共 "+months.length+" 个自然月。原始 "+thousand(D.meta.rawCount)+" 条，A 清洗后 "+thousand(D.meta.cleanedCount)+" 条，剔除 "+D.meta.outlierCount+" 条异常后进入统计 "+thousand(D.meta.analysisCount)+" 条。"],
+      ["数据范围", D.meta.dateRange[0]+" 至 "+D.meta.dateRange[1]+"，共 "+months.length+" 个自然月。原始 "+thousand(D.meta.rawCount)+" 条，A 清洗后 "+thousand(D.meta.cleanedCount)+" 条 keep 全部进入统计，其中 "+D.meta.outlierCount+" 条 350 元高额记录单独标记。"],
       ["记录数", "满足当前筛选条件的有效记录条数，是所有占比计算的分母。"],
       ["占比", "某分组记录数 ÷ 当前筛选下的记录总数 ×100%，反映使用频次结构。"],
       ["平均费用", "分组内 amount 之和 ÷ 记录数，单位元；易受极端值影响。"],
       ["中位数", "分组内 amount 升序排列后的中间值，单位元；对异常值更稳健，与均值并列展示可判断分布偏态。"],
-      ["异常取值", "上游 A 在清洗阶段按业务规则标记 amount 为 350 元的记录共 "+D.anomaly.count+" 条（占原始数据 "+fmt(D.anomaly.rate,2)+"%），另有 28 条负费用已置空剔除。本页将这 "+D.anomaly.count+" 条排除在统计之外，避免均值被拉高。"],
+      ["高额记录", "上游 A 在清洗阶段按业务规则标记 amount 为 350 元的记录共 "+D.anomaly.count+" 条（占原始数据 "+fmt(D.anomaly.rate,2)+"%），另有 28 条负费用已置空剔除。按组长定稿口径，这 "+D.anomaly.count+" 条高额记录保留在统计中并在明细中标注，未从主看板剔除。"],
       ["交叉统计", "同时按两个维度切片（如 company × 月份），用于观察组合层面的集中度，而非单变量边际分布。"],
       ["与上游口径的对齐", "本页采用 A 的清洗产物（01-cleaning/results/cleaned.csv）作为唯一数据源，因此公司字段只有 7 个标准值、不含「未知公司」；C 的验证章节保留了 company 缺失记录并记为「未知公司」（共 "+(D.upstreamC&&D.upstreamC.totalRows||"—")+" 条），故两处总条数不同。差异属于清洗策略不同而非数据错误，已在 Issue #4 中说明并请 A、C 确认。"]
     ];
