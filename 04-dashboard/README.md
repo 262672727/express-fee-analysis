@@ -146,16 +146,16 @@ python build_data.py
 
 ## 七、B → D 交接与对账
 
-组长在 PR #9 中要求：看板不必完全依赖 B 的文件，但必须有可核查的 B→D 交接。本节即为该交接约定，`02-statistics/` 尚未交付统计产物，交接状态为**待 B 交付**。
+组长在 PR #9 中要求：看板不必完全依赖 B 的文件，但必须有可核查的 B→D 交接。本节即为该交接约定，B 已按 keep 口径交付 `02-statistics/output/stat_result.json`，对账已完成。
 
 ### 7.1 交接状态
 
 | 项目 | 状态 |
 | --- | --- |
-| B 的统计产物 | 未交付（`02-statistics/` 仅有 README） |
-| D 的临时方案 | 直接从 A 的 `cleaned.csv` 聚合，口径写在 `data/stat_result.json` 的 `scope` 中 |
+| B 的统计产物 | 已交付 keep `stat_result.json`（另附 `stat_result_drop.json` 过程对照） |
+| D 的聚合结果 | 直接从 A 的 `cleaned.csv` 按 5853 keep 聚合，口径写在 `data/stat_result.json` 的 `scope` 中 |
 | 对账脚本 | 已就绪：`src/compare_with_b.py` |
-| 当前对账报告 | `data/b_diff_report.md`（当前为「待 B 交付」版本） |
+| 当前对账报告 | `data/b_diff_report.md`（keep 口径，总体与 7 家公司指标 0 项不一致） |
 
 ### 7.2 B 需要提供的字段（数据契约）
 
@@ -218,4 +218,4 @@ C 在 03-validation 中保留了 company 缺失的记录并记为「未知公司
 - [x] 接入 A（cleaned.csv、log.json）与 C（hypothesis.json、analysis.json）成果；更换同结构数据后可重新生成；普通浏览器可直接打开。
 - [x] 用折线图呈现逐月记录数与费用合计（图 3 双轴折线：左轴记录数、右轴费用合计；图 4 单均费用折线），给出 4 条有数据支撑的结论及数据局限。
 - [ ] 组内全员测试：**待完成**，见 `test_record.md` 第五节，目前只有本人自测记录。
-- [ ] B→D 对账：**待 B 交付统计产物**后执行 `compare_with_b.py` 并回填结果。
+- [x] B→D 对账：已按 keep 口径执行 `compare_with_b.py`，总体与 7 家公司指标逐项一致，0 项不一致，结果见 `data/b_diff_report.md`。
